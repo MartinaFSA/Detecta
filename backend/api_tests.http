@@ -2,8 +2,8 @@ POST http://localhost:3000/api/analizar HTTP/1.1
 Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
 
 ------WebKitFormBoundary7MA4YWxkTrZu0gW
-Content-Disposition: form-data; name="archivoResumen"; filename="sample1.pdf"
-Content-Type: application/pdf
+Content-Disposition: form-data; name="accountSummary"; filename="sample2.pdf"
+Content-Type: text/pdf
 
-< ./sample1.pdf
+< ./sample2.pdf
 ------WebKitFormBoundary7MA4YWxkTrZu0gW--

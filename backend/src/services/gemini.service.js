@@ -5,28 +5,41 @@ dotenv.config();
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
-export async function obtenerMapaDeColumnas(fragmentoTexto) {
+const movementsSchema = {
+  type: Type.OBJECT,
+  properties: {
+    movements: {
+      type: Type.ARRAY,
+      description: "List of financial transactions found in the document.",
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          date: { type: Type.STRING, description: "Transaction date in DD/MM/YYYY format." },
+          description: { type: Type.STRING, description: "Clean description of the transaction (e.g., 'Compra AL30D', 'COMIS.MANT.CTA')." },
+          amount: { type: Type.NUMBER, description: "Final net amount. Negative for expenses/fees, positive for income/earnings." },
+          currency: { type: Type.STRING, description: "Transaction currency: 'ARS' or 'USD'." }
+        },
+        required: ['date', 'description', 'amount', 'currency']
+      }
+    }
+  },
+  required: ['movements']
+};
+
+export async function getColumnMap(textSnippet) {
   const prompt = `
-    Analizá el siguiente fragmento de un resumen financiero que contiene tanto el encabezado como líneas de datos reales.
+    Analyze the following financial summary snippet.
+    Identify the 0-based column indices for date, description, net amount, and currency.
+    If columns align via spaces and commas are used as decimals, set 'separator' to 'whitespace'.
     
-    Tu tarea es identificar los índices numéricos (empezando desde 0) de las columnas si dividiéramos las líneas de datos usando su separador correspondiente.
-
-    REGLAS:
-    1. Si las columnas se alinean mediante espacios en blanco y las comas (,) solo se usan para decimales, definí obligatoriamente 'separador' como 'whitespace'.
-    2. Fijate en las líneas de transacciones reales que contienen montos y fechas:
-       - 'fecha': Índice de la columna de la fecha (ej: "1/6/2026").
-       - 'descripcion': Índice de la columna de la operación (ej: "Compra", "Venta").
-       - 'monto': Índice del total neto de la operación. ¡Ojo! Es el importe final cobrado/pagado, que suele estar al final de todo (el extremo derecho).
-       - 'moneda': Índice donde dice "ARS", "USD", "AR$" o "US$".
-
-    Fragmento a analizar:
+    Snippet:
     """
-    ${fragmentoTexto}
+    ${textSnippet}
     """
   `;
 
   try {
-    const respuesta = await ai.models.generateContent({
+    const response = await ai.models.generateContent({
       model: 'gemini-2.5-flash',
       contents: prompt,
       config: {
@@ -34,32 +47,148 @@ export async function obtenerMapaDeColumnas(fragmentoTexto) {
         responseSchema: {
           type: Type.OBJECT,
           properties: {
-            tieneEncabezado: { type: Type.BOOLEAN },
-            separador: {
-              type: Type.STRING,
-              enum: [",", ";", "\t", "whitespace"],
-              description: "Elegí 'whitespace' si las columnas están alineadas con espacios y las comas internas son decimales."
-            },
-            formatoFecha: { type: Type.STRING },
+            hasHeader: { type: Type.BOOLEAN },
+            separator: { type: Type.STRING, enum: [",", ";", "\t", "whitespace"] },
+            dateFormat: { type: Type.STRING },
             indices: {
               type: Type.OBJECT,
               properties: {
-                fecha: { type: Type.INTEGER },
-                descripcion: { type: Type.INTEGER },
-                monto: { type: Type.INTEGER },
-                moneda: { type: Type.INTEGER }
+                date: { type: Type.INTEGER },
+                description: { type: Type.INTEGER },
+                amount: { type: Type.INTEGER },
+                currency: { type: Type.INTEGER }
               },
-              required: ['fecha', 'descripcion', 'monto']
+              required: ['date', 'description', 'amount']
             }
           },
-          required: ['tieneEncabezado', 'separador', 'formatoFecha', 'indices']
+          required: ['hasHeader', 'separator', 'dateFormat', 'indices']
+        }
+      }
+    });
+    return JSON.parse(response.text);
+  } catch (error) {
+    console.error("Error fetching column map from Gemini:", error);
+    throw error;
+  }
+}
+
+export async function extractMovementsFromPDF(fileBuffer) {
+  const prompt = `
+    Analyze this PDF financial statement. Extract all transactions.
+    Include hidden fees (e.g., maintenance costs, taxes like 'IMP.LEY 25413', VAT).
+    Ensure expenses/fees are NEGATIVE and deposits/earnings are POSITIVE.
+  `;
+
+  try {
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: [
+        {
+          inlineData: {
+            data: fileBuffer.toString("base64"),
+            mimeType: "application/pdf"
+          }
+        },
+        { text: prompt }
+      ],
+      config: {
+        responseMimeType: 'application/json',
+        responseSchema: movementsSchema
+      }
+    });
+
+    const parsedJson = JSON.parse(response.text);
+    return parsedJson.movements || [];
+  } catch (error) {
+    console.error("Error extracting PDF data from Gemini:", error);
+    throw error;
+  }
+}
+
+export async function extractMovementsFromHTML(htmlContent) {
+  const prompt = `
+    Analyze this HTML table snippet containing transactions.
+    1. Identify transaction type and asset symbols to create a clean description (e.g., 'Compra AL30D').
+    2. Map the final net total amount.
+    3. Ensure purchases are NEGATIVE and sales are POSITIVE numbers.
+    4. Standardize currency to 'ARS' or 'USD'.
+
+    HTML content:
+    """
+    ${htmlContent}
+    """
+  `;
+
+  try {
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: prompt,
+      config: {
+        responseMimeType: 'application/json',
+        responseSchema: movementsSchema
+      }
+    });
+
+    const parsedJson = JSON.parse(response.text);
+    return parsedJson.movements || [];
+  } catch (error) {
+    console.error("Error extracting HTML data from Gemini:", error);
+    throw error;
+  }
+}
+
+export async function analyzeLeaksAndMovements(movementsJson) {
+  const prompt = `
+    Analyze this consolidated timeline of multi-platform financial movements.
+    Detect leaks, inefficient maintenance fees, and arbitrage spread losses (e.g., moving funds between brokers/wallets where value drops on the same day).
+    Provide a realistic net period balance.
+
+    Movements data:
+    ${JSON.stringify(movementsJson, null, 2)}
+  `;
+
+  try {
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: prompt,
+      config: {
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            generalSummary: {
+              type: Type.OBJECT,
+              properties: {
+                totalIncome: { type: Type.NUMBER },
+                totalExpenses: { type: Type.NUMBER },
+                totalHiddenLeaks: { type: Type.NUMBER },
+                realNetBalance: { type: Type.NUMBER }
+              },
+              required: ['totalIncome', 'totalExpenses', 'totalHiddenLeaks', 'realNetBalance']
+            },
+            leakAlerts: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  severity: { type: Type.STRING, enum: ["CRITICAL", "WARNING", "INFO"] },
+                  associatedEntity: { type: Type.STRING },
+                  title: { type: Type.STRING },
+                  contextMessage: { type: Type.STRING },
+                  amountLost: { type: Type.NUMBER }
+                },
+                required: ['severity', 'associatedEntity', 'title', 'contextMessage', 'amountLost']
+              }
+            }
+          },
+          required: ['generalSummary', 'leakAlerts']
         }
       }
     });
 
-    return JSON.parse(respuesta.text);
+    return JSON.parse(response.text);
   } catch (error) {
-    console.error("Error llamando a Gemini:", error);
-    throw new Error("No se pudo mapear el archivo.");
+    console.error("Error analyzing leaks in Gemini:", error);
+    throw error;
   }
 }

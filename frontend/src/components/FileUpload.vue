@@ -12,7 +12,7 @@ const loading = ref(false)
 const errorMsg = ref(null)
 
 const consolidatedResults = ref([])
-const diagnosticoFugas = ref(null)
+const finalDiagnostic = ref(null)
 
 
 function onFilesDropped(files) {
@@ -25,39 +25,80 @@ async function analyzeDocuments() {
   loading.value = true
   errorMsg.value = null
   results.value = null
-  movimientosConsolidados.value = [];
+  consolidatedResults.value = []
 
-  const movementsPool = [];
+  const movementsPool = []
 
-  // Process the files one by one
-  try {
-    console.log(`Enviando ${fileToProcess.name} al servidor...`)
-    
-    const formData = new FormData()
-    formData.append('archivoResumen', fileToProcess)
-    // Cambiar la URL por la de tu entorno si no usás el puerto 3000
-    const response = await fetch('http://localhost:3000/api/analizar', {
-      method: 'POST',
-      body: formData // Fetch setea automáticamente el header Content-Type multipart/form-data
+  try {    
+    // Process files sequentially
+    for (const fileToProcess of uploadedFiles.value) {
+      console.log(`Uploading ${fileToProcess.name} to server...`)
+      const formData = new FormData()
+      formData.append('accountSummary', fileToProcess)
+
+      const response = await fetch('http://localhost:3000/api/analyze', {
+        method: 'POST',
+        body: formData
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(`Error on ${fileToProcess.name}: ${errorData.error || 'Processing failure'}`)
+      }
+
+      const data = await response.json()
+      
+      if (data.success && data.movements) {
+        results.value = data
+        movementsPool.push(...data.movements)
+      }
+    }
+
+    if (movementsPool.length === 0) {
+      throw new Error('No movements extracted from the uploaded files.')
+    }
+
+    // Consolidate and sort chronologically
+    consolidatedResults.value = movementsPool.sort((a, b) => {
+      const [dayA, monthA, yearA] = a.date.split(' ')[0].split('/')
+      const [dayB, monthB, yearB] = b.date.split(' ')[0].split('/')
+      
+      const dateA = new Date(yearA, monthA - 1, dayA)
+      const dateB = new Date(yearB, monthB - 1, dayB)
+      
+      return dateA - dateB
     })
 
-    if (!response.ok) {
-      const errorData = await response.json()
-      throw new Error(errorData.error || 'Error al procesar el documento.')
-    }
+    console.log('Chronologically unified movements timeline:', consolidatedResults.value)
 
-    const data = await response.json()
-    
-    if (data.success) {
-      results.value = data
-      console.log('Movimientos normalizados con éxito:', data)
-    }
+    // Pass data to the core analytical engine
+    await analyzeMovements(consolidatedResults.value)
 
   } catch (error) {
-    console.error('Fallo en la comunicación con el backend:', error)
+    console.error('Pipeline process failure:', error)
     errorMsg.value = error.message
   } finally {
     loading.value = false
+  }
+}
+
+async function analyzeMovements(movements) {
+  console.log('Requesting analytical diagnostics engine...')
+  
+  const response = await fetch('http://localhost:3000/api/diagnostic', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ movements })
+  })
+
+  if (!response.ok) {
+    const errorData = await response.json()
+    throw new Error(errorData.error || 'Error on the financial leaks detection engine.')
+  }
+
+  const finalResult = await response.json()
+  if (finalResult.success) {
+    finalDiagnostic.value = finalResult.diagnostic
   }
 }
 </script>
@@ -92,14 +133,55 @@ async function analyzeDocuments() {
     ⚠️ Error: {{ errorMsg }}
   </div>
 
-  <section v-if="results" style="margin-top: 30px; padding: 20px; background: #f4f4f5; border-radius: 8px;">
-    <h3>🎉 ¡Procesamiento Exitoso!</h3>
-    <p><strong>Método de parseo:</strong> {{ results.metodo }}</p>
-    <p><strong>Total de movimientos encontrados:</strong> {{ results.totalMovimientos }}</p>
-    
-    <details>
-      <summary>Ver JSON de transacciones normalizadas</summary>
-      <pre>{{ JSON.stringify(results.datos, null, 2) }}</pre>
-    </details>
+  <section v-if="finalDiagnostic" class="max-w-4xl mx-auto mt-10 p-6 bg-white border border-gray-200 rounded-xl shadow-sm">
+    <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+      📊 Diagnóstico Financiero de Fugas Silenciosas
+    </h2>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+      <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-lg">
+        <p class="text-sm text-emerald-700 font-medium uppercase">Ingresos Operativos</p>
+        <p class="text-2xl font-bold text-emerald-900">${{ finalDiagnostic.generalSummary.totalIncome.toLocaleString('es-AR') }}</p>
+      </div>
+
+      <div class="p-4 bg-red-50 border border-red-200 rounded-lg">
+        <p class="text-sm text-red-700 font-medium uppercase">Fugas Ocultas Detectadas</p>
+        <p class="text-2xl font-bold text-red-900">${{ finalDiagnostic.generalSummary.totalHiddenLeaks.toLocaleString('es-AR') }}</p>
+      </div>
+
+      <div class="p-4 border rounded-lg" :class="finalDiagnostic.generalSummary.realNetBalance >= 0 ? 'bg-blue-50 border-blue-200' : 'bg-amber-50 border-amber-200'">
+        <p class="text-sm font-medium uppercase" :class="finalDiagnostic.generalSummary.realNetBalance >= 0 ? 'text-blue-700' : 'text-amber-700'">Neto Real del Período</p>
+        <p class="text-2xl font-bold" :class="finalDiagnostic.generalSummary.realNetBalance >= 0 ? 'text-blue-900' : 'text-amber-900'">${{ finalDiagnostic.generalSummary.realNetBalance.toLocaleString('es-AR') }}</p>
+      </div>
+    </div>
+
+    <h3 class="text-lg font-semibold text-gray-700 mb-4">🚨 Alertas Analíticas de Pérdida</h3>
+    <div class="space-y-4">
+      <div 
+        v-for="(alerta, index) in finalDiagnostic.leakAlerts" 
+        :key="index"
+        class="p-4 rounded-lg border flex flex-col md:flex-row justify-between items-start md:items-center gap-4"
+        :class="{
+          'bg-rose-50 border-rose-200 text-rose-900': alerta.severity === 'CRITICAL',
+          'bg-amber-50 border-amber-200 text-amber-900': alerta.severity === 'WARNING',
+          'bg-slate-50 border-slate-200 text-slate-900': alerta.severity === 'INFO'
+        }"
+      >
+        <div class="max-w-2xl">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="px-2 py-0.5 text-xs font-bold uppercase rounded" :class="{
+              'bg-rose-200 text-rose-800': alerta.severity === 'CRITICAL',
+              'bg-amber-200 text-amber-800': alerta.severity === 'WARNING',
+              'bg-slate-200 text-slate-800': alerta.severity === 'INFO'
+            }">{{ alerta.severity }}</span>
+            <strong class="text-sm font-semibold">{{ alerta.associatedEntity }} - {{ alerta.title }}</strong>
+          </div>
+          <p class="text-sm opacity-90">{{ alerta.contextMessage }}</p>
+        </div>
+        <div class="text-right whitespace-nowrap font-bold text-lg">
+          - ${{ alerta.amountLost.toLocaleString('es-AR') }}
+        </div>
+      </div>
+    </div>
   </section>
 </template>
