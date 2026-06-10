@@ -1,0 +1,78 @@
+
+
+<link href="/Content/IOLV6Screens?v=VgH8Z1a-jutD0wcHe6-38EMAFAKiL20eebwZHsC6V4E1" rel="stylesheet"/>
+
+<html>
+<head>
+    <meta name="viewport" content="width=device-width" />
+    <title>Operaciones Finalizadas</title>
+</head>
+<body>
+
+    <table border="1" cellpadding="0" cellspacing="0">
+        <tr>
+            <td colspan="16">Operaciones finalizadas en el periodo 31/5/2026 hasta 8/6/2026 </td>
+        </tr>
+        <tr>
+            <td>Fecha Transacci&oacute;n</td>
+            <td>Fecha Liquidaci&oacute;n</td>
+            <td>Boleto</td>
+            <td>Mercado</td>
+            <td>Tipo Transacci&oacute;n</td>
+            <td>Numero de Cuenta</td>
+            <td>Descripci&oacute;n</td>
+            <td>Especie</td>
+            <td>Simbolo</td>
+            <td>Cantidad</td>
+            <td>Moneda</td>
+            <td>Precio Ponderado</td>
+            <td>Monto</td>
+            <td>Comisi&oacute;n y Derecho de Mercado</td>
+            <td>Iva Impuesto</td>
+            <td>Total</td>
+        </tr>
+
+
+                <tr>
+                    <td>1/6/2026 11:18:27</td>
+                    <td>1/6/2026</td>
+                    <td>12059466</td>
+                    <td>BCBA</td>
+                    <td>Compra</td>
+                    <td>424571</td>
+                    <td>Bono Rep. Argentina Usd Step Up 2030</td>
+                    <td>5921</td>
+                    <td>AL30D</td>
+                    <td>1137,0000</td>
+                    <td style="text-align: center">US$</td>
+                    <td>63,92</td>
+                    <td>726,77</td>
+                    <td>$107,56</td>
+                    <td>0,00</td>
+                    <td>726,77</td>
+                </tr>
+                <tr>
+                    <td>1/6/2026 11:18:33</td>
+                    <td>1/6/2026</td>
+                    <td>12059530</td>
+                    <td>BCBA</td>
+                    <td>Venta</td>
+                    <td>424571</td>
+                    <td>Bono Rep. Argentina Usd Step Up 2030</td>
+                    <td>5921</td>
+                    <td>AL30</td>
+                    <td>1137,0000</td>
+                    <td style="text-align: center">AR$</td>
+                    <td>91700,00</td>
+                    <td>1042629,00</td>
+                    <td>5317,41</td>
+                    <td>0,00</td>
+                    <td>1037311,59</td>
+                </tr>
+    </table>
+
+
+
+
+</body>
+</html>

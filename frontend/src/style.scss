@@ -1,0 +1,243 @@
+$black: #222;
+$gray-txt: #64748b;
+$muted: #575656;
+$shadow: rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+$font: Inter, Roboto, sans-serif;
+
+@media (prefers-color-scheme: dark) {
+  $black: #f3f4f6;
+  $gray-txt: #94a3b8;
+  $muted: #d9d9d9;
+  $shadow: rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+}
+
+* {
+  font-family: $font;
+  box-sizing: border-box;
+  font: 18px/145% $font;
+  letter-spacing: 0.18px;
+  color-scheme: light dark;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  color: $black;
+}
+
+h1,
+h2 {
+  font-weight: 500;
+}
+
+h1 {
+  font-size: 56px;
+  margin: 32px 0;
+
+  @media (max-width: 1024px) {
+    font-size: 36px;
+    margin: 20px 0;
+  }
+}
+
+h2 {
+  font-size: 24px;
+  line-height: 118%;
+  margin: 0 0 8px;
+
+  @media (max-width: 1024px) {
+    font-size: 20px;
+  }
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: $black;
+  text-decoration: none;
+  padding-bottom: 2px;
+  &:hover {
+    opacity: .8;
+    width: 100%;
+    border-bottom: 1px solid $black;
+  }
+}
+
+small {
+  opacity: 0.7;
+}
+
+ul {
+  margin: 0;
+  li {
+    list-style: none;
+  }
+}
+
+button, input[type="submit"] {
+  font: inherit;
+  cursor: pointer;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 30px;
+}
+
+button, input[type="submit"] {
+  transition: all ease .3s;
+}
+
+#app {  
+  // Header
+  header {
+    box-shadow: $shadow;
+    .inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      h2 {
+        margin: 0;
+      }
+      .social-links {
+        padding: clamp(20px, 3vw, 35px) 20px;
+        display: flex;
+        gap: 20px;
+      }
+    }
+  }
+  main {
+    @extend %contained;
+    display: flex;
+    flex-direction: column;
+    gap: 50px;
+  }
+  #hero {
+    display: flex;
+    > div:first-of-type {
+      max-width: 50ch;
+    }
+    .rounded_image {
+      border-radius: 100%;
+      aspect-ratio: 1;
+      overflow: hidden;
+      width: 50%;
+      img {
+        object-fit: cover;
+        object-position: center;
+        width: 100%;
+        height: 100%;
+      }
+    }
+    @media screen and (max-width: 900px) {
+      margin-top: 30px;
+      flex-direction: column;
+      text-align: center;
+      align-items: center;
+      .rounded_image {
+        max-width: 250px;
+        margin-top: 40px;
+      }
+    }
+    @media screen and (min-width: 901px) {
+      margin-top: 80px;
+    }
+  }
+  
+  // DropZone
+  #analyze {
+    border-radius: 35px;
+    padding: 25px;
+    box-shadow: $shadow;
+    text-align: center;
+    color: $gray-txt;
+    .dropzone {
+      padding: 25px 25px 50px;
+      position: relative;
+      border-radius: 20px;
+      background: #f8fafc;
+      color: $gray-txt;
+      transition: all 0.3s ease;
+      cursor: pointer;
+      @extend %center;
+      &.active {
+        border-color: #3b82f6;
+        background-color: #eff6ff;
+        color: #1d4ed8;
+      }
+      img {
+        width: 80px;
+      }
+      &__svg {
+        position: absolute;
+        inset: 0px;
+        width: calc(100% - 0px * 2);
+        height: calc(100% - 0px * 2);
+        pointer-events: none;
+        display: block;
+        text-align: center;
+        .dz-stroke {
+          fill: none;
+          stroke-width: 3px;
+          stroke-linecap: butt;
+          stroke-dasharray: 12px 6px;
+          vector-effect: non-scaling-stroke;
+          stroke: #cbd5e1;
+        }
+        .dz-stroke, .dz-mask-rect {
+          rx: calc(20px - 0px);
+          ry: calc(20px - 0px);
+        }
+      }
+    }
+  }
+
+  // File List
+  #file-list {
+    text-align: center;
+    ul {
+      padding: 0;
+      margin: 30px;
+      li {
+        margin-top: .5rem;
+      }
+    }
+  }
+
+  // Footer
+  footer {
+    padding: clamp(20px, 3vw, 35px) 20px;
+    background-image: linear-gradient(to right, #cbd5e1 0 78%, rgba(255, 255, 255, 0) 0%);
+    background-position: top;
+    background-size: 19px 1px;
+    background-repeat: repeat-x;
+    margin-top: 80px;
+    text-align: center;
+    p {
+      font-size: 15px;
+    }
+  }
+}
+
+.inner {
+  @extend %contained;
+}
+
+// Reusable styles
+%center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 25px;
+}
+
+%contained {
+  max-width: 1024px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 20px;
+}

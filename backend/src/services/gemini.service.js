@@ -3,28 +3,30 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-// Initialize the cleint with the API Key
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
-export async function getColumnMap(textFragment) {
+export async function obtenerMapaDeColumnas(fragmentoTexto) {
   const prompt = `
-    Analizá las siguientes primeras líneas de un resumen financiero (CSV o texto extraído).
-    Identificá en qué índice de columna (empezando desde 0) se encuentran los siguientes datos requeridos:
-    - Fecha del movimiento.
-    - Descripción, concepto o detalle del movimiento.
-    - Monto, importe o cantidad de dinero.
-    - Moneda (Si no se especifica explícitamente en el texto, asumí "ARS").
+    Analizá el siguiente fragmento de un resumen financiero que contiene tanto el encabezado como líneas de datos reales.
+    
+    Tu tarea es identificar los índices numéricos (empezando desde 0) de las columnas si dividiéramos las líneas de datos usando su separador correspondiente.
 
-    También determiná cuál es el caracter separador (ej: ",", ";", o un espacio si es texto plano plano de PDF) y si el formato incluye una fila de encabezados.
+    REGLAS:
+    1. Si las columnas se alinean mediante espacios en blanco y las comas (,) solo se usan para decimales, definí obligatoriamente 'separador' como 'whitespace'.
+    2. Fijate en las líneas de transacciones reales que contienen montos y fechas:
+       - 'fecha': Índice de la columna de la fecha (ej: "1/6/2026").
+       - 'descripcion': Índice de la columna de la operación (ej: "Compra", "Venta").
+       - 'monto': Índice del total neto de la operación. ¡Ojo! Es el importe final cobrado/pagado, que suele estar al final de todo (el extremo derecho).
+       - 'moneda': Índice donde dice "ARS", "USD", "AR$" o "US$".
 
-    Texto del archivo:
+    Fragmento a analizar:
     """
-    ${textFragment}
+    ${fragmentoTexto}
     """
   `;
 
   try {
-    const response = await ai.models.generateContent({
+    const respuesta = await ai.models.generateContent({
       model: 'gemini-2.5-flash',
       contents: prompt,
       config: {
@@ -33,8 +35,12 @@ export async function getColumnMap(textFragment) {
           type: Type.OBJECT,
           properties: {
             tieneEncabezado: { type: Type.BOOLEAN },
-            separador: { type: Type.STRING },
-            formatoFecha: { type: Type.STRING, description: "Ejemplo: DD/MM/YYYY, YYYY-MM-DD" },
+            separador: {
+              type: Type.STRING,
+              enum: [",", ";", "\t", "whitespace"],
+              description: "Elegí 'whitespace' si las columnas están alineadas con espacios y las comas internas son decimales."
+            },
+            formatoFecha: { type: Type.STRING },
             indices: {
               type: Type.OBJECT,
               properties: {
@@ -51,9 +57,9 @@ export async function getColumnMap(textFragment) {
       }
     });
 
-    return JSON.parse(response.text);
+    return JSON.parse(respuesta.text);
   } catch (error) {
-    console.error("Error calling Gemini:", error);
-    throw new Error("We could not map the file.");
+    console.error("Error llamando a Gemini:", error);
+    throw new Error("No se pudo mapear el archivo.");
   }
 }

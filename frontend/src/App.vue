@@ -1,7 +1,13 @@
 <script setup>
-import HelloWorld from './components/HelloWorld.vue'
+import FileUpload from './components/FileUpload.vue'
+import Footer from './components/Footer.vue';
+import Header from './components/Header.vue';
 </script>
 
 <template>
-  <HelloWorld />
+  <Header />
+  <main>
+    <FileUpload />
+  </main>
+  <Footer />
 </template>
