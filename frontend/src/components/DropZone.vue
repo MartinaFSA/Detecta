@@ -22,8 +22,8 @@ function handleDrop(event) {
 </script>
 
 <template>
-    <section id="analyze">
-        <div class="dropzone" :class="{ 'active': isDragActive }" @dragenter.prevent="setActive"
+    <section id="analyze" class="card">
+        <div class="dropzone center" :class="{ 'active': isDragActive }" @dragenter.prevent="setActive"
             @dragover.prevent="setActive" @dragleave.prevent="setInactive" @drop.prevent="handleDrop">
             <slot>
                 <div>

@@ -1,0 +1,45 @@
+
+  {
+    "generalSummary": {
+      "totalIncome": 1058047.74,
+      "totalHiddenLeaks": 205928.99,
+      "realNetBalance": -402486.9
+    },
+    "leakAlerts": [
+      {
+        "severity": "CRITICAL",
+        "associatedEntity": "Bank Account (General Debit)",
+        "title": "Duplicate Debit Transaction Detected",
+        "contextMessage": "An identical debit of 180000 ARS occurred on 01/06/2026, suggesting a potential double charge.",
+        "amountLost": 180000
+      },
+      {
+        "severity": "CRITICAL",
+        "associatedEntity": "Bank Account (General Debit)",
+        "title": "Duplicate Debit Transaction Detected",
+        "contextMessage": "An identical debit of 20000 ARS occurred on 03/06/2026, suggesting a potential double charge.",
+        "amountLost": 20000
+      },
+      {
+        "severity": "CRITICAL",
+        "associatedEntity": "Bank Account (General Debit)",
+        "title": "Duplicate Debit Transaction Detected",
+        "contextMessage": "An identical debit of 3612.22 ARS occurred on 04/06/2026, suggesting a potential double charge.",
+        "amountLost": 3612.22
+      },
+      {
+        "severity": "CRITICAL",
+        "associatedEntity": "Bank Account (General Debit)",
+        "title": "Duplicate Debit Transaction Detected",
+        "contextMessage": "An identical debit of 758.77 ARS occurred on 04/06/2026, suggesting a potential double charge.",
+        "amountLost": 758.77
+      },
+      {
+        "severity": "CRITICAL",
+        "associatedEntity": "EMOVA SUBTE",
+        "title": "Duplicate Transport Payment",
+        "contextMessage": "An identical payment to EMOVA SUBTE of 1558 ARS occurred on 05/06/2026, suggesting a potential double charge for transport.",
+        "amountLost": 1558
+      }
+    ]
+}

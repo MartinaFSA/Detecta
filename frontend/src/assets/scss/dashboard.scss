@@ -1,0 +1,7 @@
+@use './variables.scss';
+#diagnostic_summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 30px;
+  justify-content: center;
+}

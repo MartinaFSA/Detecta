@@ -39,32 +39,34 @@ export async function getColumnMap(textSnippet) {
   `;
 
   try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: prompt,
-      config: {
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            hasHeader: { type: Type.BOOLEAN },
-            separator: { type: Type.STRING, enum: [",", ";", "\t", "whitespace"] },
-            dateFormat: { type: Type.STRING },
-            indices: {
-              type: Type.OBJECT,
-              properties: {
-                date: { type: Type.INTEGER },
-                description: { type: Type.INTEGER },
-                amount: { type: Type.INTEGER },
-                currency: { type: Type.INTEGER }
-              },
-              required: ['date', 'description', 'amount']
-            }
-          },
-          required: ['hasHeader', 'separator', 'dateFormat', 'indices']
+    const response = await generateWithRetry(async () =>
+      ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: prompt,
+        config: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              hasHeader: { type: Type.BOOLEAN },
+              separator: { type: Type.STRING, enum: [",", ";", "\t", "whitespace"] },
+              dateFormat: { type: Type.STRING },
+              indices: {
+                type: Type.OBJECT,
+                properties: {
+                  date: { type: Type.INTEGER },
+                  description: { type: Type.INTEGER },
+                  amount: { type: Type.INTEGER },
+                  currency: { type: Type.INTEGER }
+                },
+                required: ['date', 'description', 'amount']
+              }
+            },
+            required: ['hasHeader', 'separator', 'dateFormat', 'indices']
+          }
         }
-      }
-    });
+      })
+    );
     return JSON.parse(response.text);
   } catch (error) {
     console.error("Error fetching column map from Gemini:", error);
@@ -80,7 +82,7 @@ export async function extractMovementsFromPDF(fileBuffer) {
   `;
 
   try {
-    const response = await ai.models.generateContent({
+    const response = await generateWithRetry(async () => ai.models.generateContent({
       model: 'gemini-2.5-flash',
       contents: [
         {
@@ -95,7 +97,8 @@ export async function extractMovementsFromPDF(fileBuffer) {
         responseMimeType: 'application/json',
         responseSchema: movementsSchema
       }
-    });
+    })
+    );
 
     const parsedJson = JSON.parse(response.text);
     return parsedJson.movements || [];
@@ -120,14 +123,15 @@ export async function extractMovementsFromHTML(htmlContent) {
   `;
 
   try {
-    const response = await ai.models.generateContent({
+    const response = await generateWithRetry(async () => ai.models.generateContent({
       model: 'gemini-2.5-flash',
       contents: prompt,
       config: {
         responseMimeType: 'application/json',
         responseSchema: movementsSchema
       }
-    });
+    })
+    );
 
     const parsedJson = JSON.parse(response.text);
     return parsedJson.movements || [];
@@ -148,47 +152,82 @@ export async function analyzeLeaksAndMovements(movementsJson) {
   `;
 
   try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: prompt,
-      config: {
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            generalSummary: {
-              type: Type.OBJECT,
-              properties: {
-                totalIncome: { type: Type.NUMBER },
-                totalExpenses: { type: Type.NUMBER },
-                totalHiddenLeaks: { type: Type.NUMBER },
-                realNetBalance: { type: Type.NUMBER }
-              },
-              required: ['totalIncome', 'totalExpenses', 'totalHiddenLeaks', 'realNetBalance']
-            },
-            leakAlerts: {
-              type: Type.ARRAY,
-              items: {
+    const response = await generateWithRetry(async () =>
+      ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: prompt,
+        config: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              generalSummary: {
                 type: Type.OBJECT,
                 properties: {
-                  severity: { type: Type.STRING, enum: ["CRITICAL", "WARNING", "INFO"] },
-                  associatedEntity: { type: Type.STRING },
-                  title: { type: Type.STRING },
-                  contextMessage: { type: Type.STRING },
-                  amountLost: { type: Type.NUMBER }
+                  totalIncome: { type: Type.NUMBER },
+                  totalExpenses: { type: Type.NUMBER },
+                  totalHiddenLeaks: { type: Type.NUMBER },
+                  realNetBalance: { type: Type.NUMBER }
                 },
-                required: ['severity', 'associatedEntity', 'title', 'contextMessage', 'amountLost']
+                required: ['totalIncome', 'totalExpenses', 'totalHiddenLeaks', 'realNetBalance']
+              },
+              leakAlerts: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    severity: { type: Type.STRING, enum: ["CRITICAL", "WARNING", "INFO"] },
+                    associatedEntity: { type: Type.STRING },
+                    title: { type: Type.STRING },
+                    contextMessage: { type: Type.STRING },
+                    amountLost: { type: Type.NUMBER }
+                  },
+                  required: ['severity', 'associatedEntity', 'title', 'contextMessage', 'amountLost']
+                }
               }
-            }
-          },
-          required: ['generalSummary', 'leakAlerts']
+            },
+            required: ['generalSummary', 'leakAlerts']
+          }
         }
-      }
-    });
+      })
+    );
 
     return JSON.parse(response.text);
   } catch (error) {
     console.error("Error analyzing leaks in Gemini:", error);
     throw error;
+  }
+}
+
+async function generateWithRetry(fn, maxRetries = 5) {
+  let delay = 1000;
+
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      const status =
+        error?.status ||
+        error?.code ||
+        error?.error?.code;
+
+      const retriable =
+        status === 503 ||
+        status === 429;
+
+      if (!retriable || attempt === maxRetries) {
+        throw error;
+      }
+
+      console.log(
+        `[Gemini Retry] Attempt ${attempt}/${maxRetries} - waiting ${delay}ms`
+      );
+
+      await new Promise(resolve =>
+        setTimeout(resolve, delay)
+      );
+
+      delay *= 2;
+    }
   }
 }

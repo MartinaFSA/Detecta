@@ -1,0 +1,12 @@
+$black: #222;
+$gray-txt: #64748b;
+$muted: #575656;
+$shadow: rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+$font: Inter, Roboto, sans-serif;
+
+@media (prefers-color-scheme: dark) {
+  $black: #f3f4f6;
+  $gray-txt: #94a3b8;
+  $muted: #d9d9d9;
+  $shadow: rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+}
